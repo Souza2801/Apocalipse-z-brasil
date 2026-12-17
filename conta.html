@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha conta | Apocalipse Z Brasil</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #101510;
+      color: #eee;
+      font-family: Arial, sans-serif;
+    }
+    main {
+      max-width: 420px;
+      margin: 30px auto;
+      padding: 25px;
+      background: #1b241c;
+      border: 1px solid #40513d;
+      border-radius: 12px;
+    }
+    h1 { color: #a5c77b; text-align: center; }
+    h2 { margin-top: 25px; color: #d6e4c5; }
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    input {
+      background: #101510;
+      border: 1px solid #52614d;
+      color: white;
+    }
+    button {
+      border: 0;
+      background: #78964f;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #mensagem { line-height: 1.5; overflow-wrap: anywhere; }
+    a { color: #b5d68b; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>APOCALIPSE Z BRASIL</h1>
+  <p>Crie sua conta para acessar a loja e sua carteira AZCoins.</p>
+
+  <h2>Criar conta</h2>
+  <form id="cadastro">
+    <input id="usuario" placeholder="Nome de usuário" required>
+    <input id="email" type="email" placeholder="E-mail" required>
+    <input id="steam" placeholder="Steam ID 64" required>
+    <input id="senha" type="password" placeholder="Senha" required>
+    <input id="confirmar" type="password" placeholder="Confirmar senha" required>
+    <button type="submit">Cadastrar</button>
+  </form>
+
+  <h2>Já tenho uma conta</h2>
+  <form id="login">
+    <input id="emailLogin" type="email" placeholder="E-mail" required>
+    <input id="senhaLogin" type="password" placeholder="Senha" required>
+    <button type="submit">Entrar</button>
+  </form>
+
+  <p id="mensagem"></p>
+  <p><a href="index.html">Voltar para o início</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+const cliente = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+const mensagem = document.getElementById("mensagem");
+
+document.getElementById("cadastro").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const username = document.getElementById("usuario").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const steam_id = document.getElementById("steam").value.trim();
+  const password = document.getElementById("senha").value;
+  const confirmar = document.getElementById("confirmar").value;
+
+  if (password !== confirmar) {
+    mensagem.textContent = "As senhas não coincidem.";
+    return;
+  }
+
+  if (!/^7656119[0-9]{10}$/.test(steam_id)) {
+    mensagem.textContent = "Confira seu Steam ID 64. Ele deve ter 17 números.";
+    return;
+  }
+
+  mensagem.textContent = "Enviando cadastro...";
+
+  const { error } = await cliente.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username, steam_id },
+      emailRedirectTo: window.location.origin
+    }
+  });
+
+  mensagem.textContent = error
+    ? "Erro: " + error.message
+    : "Cadastro enviado! Confira seu e-mail e confirme sua conta antes de entrar.";
+});
+
+document.getElementById("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("emailLogin").value.trim();
+  const password = document.getElementById("senhaLogin").value;
+
+  mensagem.textContent = "Verificando acesso...";
+
+  const { data, error } = await cliente.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  mensagem.textContent = error
+    ? "Erro: " + error.message
+    : "Login realizado! Bem-vindo, " + (data.user.email || "sobrevivente") + ".";
+});
+</script>
+</body>
+</html>
