@@ -1,2 +1,3 @@
 # Apocalipse-z-brasil
-PC
+PC 
+Site oficial do servidor Apocalipse Z Brasil - DayZ PC.
