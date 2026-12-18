@@ -43,6 +43,10 @@
       font-weight: bold;
       cursor: pointer;
     }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
     #mensagem { line-height: 1.5; overflow-wrap: anywhere; }
     a { color: #b5d68b; }
   </style>
@@ -66,7 +70,7 @@
   <form id="login">
     <input id="emailLogin" type="email" placeholder="E-mail" required>
     <input id="senhaLogin" type="password" placeholder="Senha" required>
-    <button type="submit">Entrar</button>
+    <button id="botaoLogin" type="submit">Entrar</button>
   </form>
 
   <p id="mensagem"></p>
@@ -84,6 +88,7 @@ const cliente = window.supabase.createClient(
 
 const mensagem = document.getElementById("mensagem");
 
+// CADASTRO
 document.getElementById("cadastro").addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -119,12 +124,16 @@ document.getElementById("cadastro").addEventListener("submit", async (e) => {
     : "Cadastro enviado! Confira seu e-mail e confirme sua conta antes de entrar.";
 });
 
+// LOGIN
 document.getElementById("login").addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const email = document.getElementById("emailLogin").value.trim();
   const password = document.getElementById("senhaLogin").value;
+  const botao = document.getElementById("botaoLogin");
 
+  botao.disabled = true;
+  botao.textContent = "Verificando...";
   mensagem.textContent = "Verificando acesso...";
 
   const { data, error } = await cliente.auth.signInWithPassword({
@@ -132,9 +141,16 @@ document.getElementById("login").addEventListener("submit", async (e) => {
     password
   });
 
-  mensagem.textContent = error
-    ? "Erro: " + error.message
-    : "Login realizado! Bem-vindo, " + (data.user.email || "sobrevivente") + ".";
+  if (error) {
+    mensagem.textContent = "Erro: " + error.message;
+    botao.disabled = false;
+    botao.textContent = "Entrar";
+    return;
+  }
+
+  mensagem.textContent = "Login realizado! Abrindo seu painel...";
+
+  window.location.href = "painel.html";
 });
 </script>
 </body>
