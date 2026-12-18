@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel do Jogador | Apocalipse Z Brasil</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #101510;
+      color: #eee;
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      max-width: 650px;
+      margin: 30px auto;
+    }
+
+    h1 { color: #a5c77b; }
+
+    .card {
+      background: #1b241c;
+      border: 1px solid #40513d;
+      border-radius: 12px;
+      padding: 22px;
+      margin: 18px 0;
+    }
+
+    .saldo {
+      font-size: 38px;
+      color: #a5c77b;
+      font-weight: bold;
+    }
+
+    .info {
+      color: #ccc;
+      overflow-wrap: anywhere;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 6px;
+      background: #78964f;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #mensagem { color: #f0c878; }
+  </style>
+</head>
+
+<body>
+<main>
+  <h1>APOCALIPSE Z BRASIL</h1>
+  <p>Painel do sobrevivente</p>
+
+  <div class="card">
+    <h2>Minha conta</h2>
+    <p class="info">Jogador: <strong id="usuario">Carregando...</strong></p>
+    <p class="info">Steam ID: <strong id="steam">Carregando...</strong></p>
+  </div>
+
+  <div class="card">
+    <h2>Minha carteira</h2>
+    <p class="saldo" id="saldo">-- AZCoins</p>
+    <p>1 AZCoin = R$ 1,00</p>
+  </div>
+
+  <p id="mensagem">Carregando seus dados...</p>
+
+  <button id="sair">Sair da conta</button>
+  <button onclick="window.location.href='index.html'">
+    Voltar ao início
+  </button>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+const cliente = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+async function carregarPainel() {
+  const mensagem = document.getElementById("mensagem");
+
+  const { data: sessaoData, error: sessaoErro } =
+    await cliente.auth.getSession();
+
+  if (sessaoErro || !sessaoData.session) {
+    window.location.href = "conta.html";
+    return;
+  }
+
+  const usuario = sessaoData.session.user;
+
+  const { data: perfil, error: perfilErro } = await cliente
+    .from("profiles")
+    .select("username, steam_id")
+    .eq("id", usuario.id)
+    .single();
+
+  if (perfilErro) {
+    mensagem.textContent = "Erro ao carregar perfil: " + perfilErro.message;
+    return;
+  }
+
+  const { data: carteira, error: carteiraErro } = await cliente
+    .from("wallets")
+    .select("balance")
+    .eq("user_id", usuario.id)
+    .single();
+
+  if (carteiraErro) {
+    mensagem.textContent = "Erro ao carregar carteira: " + carteiraErro.message;
+    return;
+  }
+
+  document.getElementById("usuario").textContent = perfil.username;
+  document.getElementById("steam").textContent = perfil.steam_id;
+  document.getElementById("saldo").textContent =
+    Number(carteira.balance).toFixed(2) + " AZCoins";
+
+  mensagem.textContent = "Seus dados foram carregados com sucesso!";
+}
+
+document.getElementById("sair").addEventListener("click", async () => {
+  const { error } = await cliente.auth.signOut();
+
+  if (error) {
+    document.getElementById("mensagem").textContent = error.message;
+    return;
+  }
+
+  window.location.href = "conta.html";
+});
+
+carregarPainel();
+</script>
+</body>
+</html>
